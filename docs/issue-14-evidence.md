@@ -16,6 +16,12 @@
 
 ## Evidence boundaries
 
+Closeout update, 2026-11-30: PR #18 has been integrated with current `main`,
+including the recovery fix from PR #43. The composition foundation can ship
+independently of future hardware activation. Its updated head must pass pinned
+native CI before merging; the earlier green run is not evidence for the new
+head. This does not close the platform/device acceptance gate in issue #14.
+
 Unit and domain test suites prove that `ReceiptWorkspaceLayout` models
 presentation and surfaces without holding domain state. Pinned iPhone simulator
 UI tests prove that both SwiftUI surfaces render together, accept interaction,
