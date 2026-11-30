@@ -1,5 +1,31 @@
 import Foundation
 import ReceiptDomain
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
+
+private func readRegularBackupFile(_ url: URL, limit: Int, directoryFD: Int32? = nil) throws -> Data {
+    // Check the descriptor, not just the enumerated path: provider files may
+    // change between listing and reading. O_NOFOLLOW rejects a swapped link.
+    // O_NONBLOCK prevents an attacker-supplied FIFO from waiting for a writer
+    // before fstat can reject it; regular files still read normally.
+    // For imported folders openat pins the original root even if its path moves.
+    let flags = O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK
+    let fd = directoryFD.map { openat($0, url.lastPathComponent, flags) }
+        ?? open(url.path, flags)
+    guard fd >= 0 else { throw LibraryError.invalid("Backup file cannot be opened safely.") }
+    let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+    var info = stat()
+    guard fstat(fd, &info) == 0, (info.st_mode & mode_t(S_IFMT)) == mode_t(S_IFREG),
+          info.st_nlink == 1, info.st_size >= 0, info.st_size <= limit else {
+        throw LibraryError.invalid("Backup contains a link, directory, or oversized file.")
+    }
+    let data = try handle.read(upToCount: limit + 1) ?? Data()
+    guard data.count <= limit else { throw LibraryError.invalid("Backup file grew beyond its limit.") }
+    return data
+}
 
 /// Flat, bounded folder format: no archive extraction and no caller-provided paths.
 public struct LibraryBackup: Sendable {
@@ -17,13 +43,16 @@ public struct LibraryBackup: Sendable {
     public init(library: ReceiptLibrary, images: [UUID: Data] = [:]) throws {
         try library.validate()
         guard Set(images.keys).isSubset(of: library.receiptIDs) else { throw LibraryError.invalid("An image has no receipt.") }
-        guard images.values.allSatisfy({ !$0.isEmpty && $0.count <= ReferenceImageLimits.maximumEncodedBytes }) else {
-            throw LibraryError.invalid("An image is empty or too large.")
+        var sanitized: [UUID: Data] = [:], total = 0
+        for (id, bytes) in images {
+            // ponytail: repeat transcoding at public backup boundary; optimize only if a verified sanitized-image type exists.
+            let jpeg = try ReferenceImageSandbox.sanitize(bytes).jpeg
+            total += jpeg.count
+            guard total <= Self.maximumBytes else { throw LibraryError.invalid("Image data exceeds the backup size limit.") }
+            sanitized[id] = jpeg
         }
-        guard images.values.reduce(0, { $0 + $1.count }) <= Self.maximumBytes else {
-            throw LibraryError.invalid("Image data exceeds the backup size limit.")
-        }
-        self.library = library; self.images = images
+        self.library = library; self.images = sanitized
+        // Imported and programmatic backups share the same metadata-free boundary.
     }
 
     public func files() throws -> [String: Data] {
@@ -53,6 +82,10 @@ public struct LibraryBackup: Sendable {
         guard Set(files.keys) == expected else { throw LibraryError.invalid("Unexpected, missing, or unsafe backup files.") }
         let library = try JSONDecoder().decode(ReceiptLibrary.self, from: receipts)
         try library.validate()
+        let requiresRule2 = library.drafts.contains { $0.receiptSplit != nil } || library.snapshots.contains { $0.receiptSplit != nil }
+        guard (manifest.algorithm.allocationRule == 2) == requiresRule2 else {
+            throw LibraryError.invalid("The split method does not match the backup manifest allocation version.")
+        }
         var images: [UUID: Data] = [:]
         var decodedBytes = receipts.count + manifestData.count
         for id in manifest.imageReceiptIDs {
@@ -69,24 +102,30 @@ public struct LibraryBackup: Sendable {
     }
 
     public static func read(from folder: URL) throws -> LibraryBackup {
-        let keys: Set<URLResourceKey> = [.isSymbolicLinkKey, .isDirectoryKey, .isRegularFileKey, .fileSizeKey]
+        let keys: Set<URLResourceKey> = [.isSymbolicLinkKey, .isDirectoryKey]
         let root = try folder.resourceValues(forKeys: keys)
         guard root.isDirectory == true, root.isSymbolicLink != true else { throw LibraryError.invalid("Choose a backup folder, not a link.") }
-        let children = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(keys))
+        let rootFD = open(folder.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard rootFD >= 0 else { throw LibraryError.invalid("Backup folder cannot be opened safely.") }
+        defer { _ = close(rootFD) }
+        let children = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+        var rootInfo = stat(), pathInfo = stat()
+        guard fstat(rootFD, &rootInfo) == 0, lstat(folder.path, &pathInfo) == 0,
+              rootInfo.st_dev == pathInfo.st_dev, rootInfo.st_ino == pathInfo.st_ino else {
+            throw LibraryError.invalid("Backup folder changed while reading.")
+        }
         guard children.count <= 1_002 else { throw LibraryError.invalid("Too many backup files.") }
         var files: [String: Data] = [:], total = 0
         for child in children {
-            let attributes = try child.resourceValues(forKeys: keys)
-            let limit = child.pathExtension == "json" ? maximumJSONBytes : ReferenceImageLimits.maximumEncodedBytes
-            guard attributes.isRegularFile == true, attributes.isSymbolicLink != true,
-                  let size = attributes.fileSize, size <= limit else { throw LibraryError.invalid("Backup contains a link, directory, or oversized file.") }
-            total += size
+            // Do not trust path metadata after enumeration. The descriptor
+            // check in `readRegularBackupFile` is authoritative and rejects
+            // links, directories and oversized files at read time.
+            let limit = child.lastPathComponent == "manifest.json" ? 100_000
+                : child.lastPathComponent == "receipts.json" ? maximumJSONBytes
+                : ReferenceImageLimits.maximumEncodedBytes
+            let data = try readRegularBackupFile(child, limit: limit, directoryFD: rootFD)
+            total += data.count
             guard total <= maximumBytes else { throw LibraryError.invalid("Backup exceeds 100 MB.") }
-            // Bound reads as well as checking metadata (a provider can change a file).
-            let handle = try FileHandle(forReadingFrom: child)
-            defer { try? handle.close() }
-            let data = try handle.read(upToCount: limit + 1) ?? Data()
-            guard data.count <= limit else { throw LibraryError.invalid("Backup file grew beyond its limit.") }
             files[child.lastPathComponent] = data
         }
         return try decode(files: files)
@@ -96,7 +135,14 @@ public struct LibraryBackup: Sendable {
         let contents = try files()
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
         do {
-            for (name, data) in contents { try data.write(to: folder.appendingPathComponent(name), options: .atomic) }
+            // ponytail: POSIX permissions are best-effort: Files providers may
+            // ignore chmod; keep the explicit export/privacy warning in the UI.
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+            for (name, data) in contents {
+                let url = folder.appendingPathComponent(name)
+                try data.write(to: url, options: .atomic)
+                try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+            }
         } catch {
             try? FileManager.default.removeItem(at: folder)
             throw error
@@ -122,7 +168,8 @@ public final class LibraryTransfer {
     }
 
     public func backup() throws -> LibraryBackup {
-        guard !FileManager.default.fileExists(atPath: marker.path) else {
+        var markerInfo = stat()
+        guard lstat(marker.path, &markerInfo) != 0, errno == ENOENT else {
             throw LibraryError.invalid("A previous operation needs recovery. Close and reopen Split Slip before continuing.")
         }
         let library = try store.readLibrary()
@@ -138,7 +185,9 @@ public final class LibraryTransfer {
                 guard totalBytes <= LibraryBackup.maximumBytes - LibraryBackup.maximumJSONBytes else {
                     throw LibraryError.invalid("The image collection exceeds the backup size limit.")
                 }
-                let sanitized = try ReferenceImageSandbox.sanitize(Data(contentsOf: url)).jpeg
+                let sanitized = try ReferenceImageSandbox.sanitize(
+                    readRegularBackupFile(url, limit: ReferenceImageLimits.maximumEncodedBytes)
+                ).jpeg
                 totalBytes += sanitized.count - (attributes.fileSize ?? 0)
                 guard totalBytes <= LibraryBackup.maximumBytes - LibraryBackup.maximumJSONBytes else {
                     throw LibraryError.invalid("Decoded images exceed the backup size limit.")
@@ -150,10 +199,37 @@ public final class LibraryTransfer {
     }
 
     public func recoverIfNeeded() throws {
-        guard FileManager.default.fileExists(atPath: marker.path) else { return }
-        let pending = try JSONDecoder().decode(Pending.self, from: Data(contentsOf: marker))
-        let original = try LibraryBackup.read(from: recoveryRoot.appendingPathComponent(pending.backupID.uuidString))
-        try apply(original, affected: Set(pending.affectedIDs))
+        var rootInfo = stat()
+        if lstat(recoveryRoot.path, &rootInfo) != 0 {
+            guard errno == ENOENT else { throw LibraryError.invalid("Recovery folder cannot be inspected safely.") }
+            return
+        }
+        guard (rootInfo.st_mode & mode_t(S_IFMT)) == mode_t(S_IFDIR) else {
+            throw LibraryError.invalid("Recovery folder is not a directory.")
+        }
+        var markerInfo = stat()
+        if lstat(marker.path, &markerInfo) != 0 {
+            guard errno == ENOENT else { throw LibraryError.invalid("Recovery marker cannot be inspected safely.") }
+            return
+        }
+        // A damaged marker must not follow links or allocate unbounded memory during startup recovery.
+        let pending = try JSONDecoder().decode(Pending.self, from: readRegularBackupFile(marker, limit: LibraryBackup.maximumJSONBytes))
+        let backupFolder = recoveryRoot.appendingPathComponent(pending.backupID.uuidString)
+        guard (try? backupFolder.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])).map({ $0.isDirectory == true && $0.isSymbolicLink != true }) == true else {
+            throw LibraryError.invalid("Recovery backup folder is missing or unsafe; original data remains untouched.")
+        }
+        let original = try LibraryBackup.read(from: backupFolder)
+        // Never roll back with a marker that omits an original receipt: its image
+        // would remain orphaned or be lost without recovery. Also cover receipts
+        // present after a partially completed replacement.
+        let affected = Set(pending.affectedIDs)
+        guard affected.count == pending.affectedIDs.count,
+              Set((pending.selections ?? [:]).keys).isSubset(of: affected),
+              original.library.receiptIDs.isSubset(of: affected),
+              try store.readLibrary().receiptIDs.isSubset(of: affected) else {
+            throw LibraryError.invalid("Recovery marker has invalid receipt scope; original data remains untouched.")
+        }
+        try apply(original, affected: affected)
         for (id, selection) in pending.selections ?? [:] { continuity.saveSelection(selection, receiptID: id) }
         try FileManager.default.removeItem(at: marker)
         if !pending.keepBackup { try? FileManager.default.removeItem(at: recoveryRoot.appendingPathComponent(pending.backupID.uuidString)) }
@@ -165,6 +241,18 @@ public final class LibraryTransfer {
         try backup.library.validate()
         let original = try self.backup()
         try FileManager.default.createDirectory(at: recoveryRoot, withIntermediateDirectories: true)
+        // Refuse an existing link before chmod or writing full-library recovery copies.
+        let recoveryFD = open(recoveryRoot.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard recoveryFD >= 0 else { throw LibraryError.invalid("Recovery folder cannot be opened safely.") }
+        defer { _ = close(recoveryFD) }
+        var opened = stat(), named = stat()
+        guard fstat(recoveryFD, &opened) == 0, lstat(recoveryRoot.path, &named) == 0,
+              opened.st_dev == named.st_dev, opened.st_ino == named.st_ino else {
+            throw LibraryError.invalid("Recovery folder changed before writing.")
+        }
+        // ponytail: app-owned parent is private; if another process can replace
+        // it concurrently, move recovery writes to openat on the pinned descriptor.
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: recoveryRoot.path)
         let id = UUID(), affected = original.library.receiptIDs.union(backup.library.receiptIDs)
         let folder = recoveryRoot.appendingPathComponent(id.uuidString)
         try original.write(to: folder)

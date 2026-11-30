@@ -47,16 +47,14 @@ final class SplitSlipJourneyTests: XCTestCase {
     /// ~content-scroll without momentum, so every row passes through the
     /// viewport slowly enough for virtualization to register it.
     @discardableResult
-    private func scrollUntil(timeout: TimeInterval = 12, _ condition: () -> Bool) -> Bool {
+    private func scrollUntil(timeout: TimeInterval = 12, rewind: Bool = true, _ condition: () -> Bool) -> Bool {
         if condition() { return true }
         // Several Lists can remain in the AX hierarchy after navigation or
-        // behind a sheet. Select the front, hittable collection rather than
-        // firstMatch: run 36047714152 proved firstMatch can resolve to the
-        // covered home.root List while the Your Data sheet is visible.
-        // (`hittable` is unsupported inside an XCUITest NSPredicate, so
-        // inspect the bounded elements directly.)
+        // behind a sheet. Select the frontmost hittable collection (last in
+        // z-order, e.g. a sheet presented over home.root) rather than the
+        // firstMatch/first background element.
         func visibleList() -> XCUIElement? {
-            app.collectionViews.allElementsBoundByIndex.first {
+            app.collectionViews.allElementsBoundByIndex.reversed().first {
                 (try? $0.isHittable) == true
             }
         }
@@ -69,11 +67,15 @@ final class SplitSlipJourneyTests: XCTestCase {
 
         // Rewind in bounded steps, reacquiring each swipe: the original
         // element can vanish (e.g. sheet transitions) and index-backed
-        // queries then fail on the next gesture.
-        for _ in 0..<3 {
-            guard let rewindList = visibleList(), rewindList.exists else { break }
-            rewindList.swipeDown()
-            usleep(150_000)
+        // queries then fail on the next gesture. On presented modal sheets,
+        // downward swipes at the top offset invoke interactive dismissal;
+        // callers seeking downstream rows on a sheet can pass rewind: false.
+        if rewind {
+            for _ in 0..<3 {
+                guard let rewindList = visibleList(), rewindList.exists else { break }
+                rewindList.swipeDown()
+                usleep(150_000)
+            }
         }
 
         let window = app.frame
@@ -467,24 +469,34 @@ final class SplitSlipJourneyTests: XCTestCase {
 
     private func cancelFilePicker() {
         let cancel = app.buttons["Cancel"].firstMatch
-        if cancel.waitForExistence(timeout: 2) { cancel.tap(); return }
-        let browse = app.buttons["Browse"].firstMatch
-        if browse.exists { browse.tap() }
-        if cancel.waitForExistence(timeout: 2) { cancel.tap(); return }
-        let close = app.buttons["Close"].firstMatch
-        if close.exists { close.tap(); return }
-        // Some system Files sheets expose dismissal through the native sheet
-        // gesture. This is outside the app's own non-gesture controls.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.09))
-            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
-        // The drag-to-dismiss gesture occasionally dismisses the hosting
-        // sheet as well as (or instead of) the picker, landing back on the
-        // home screen instead of staying in "Your data" (run 36270150541:
-        // after the gesture, only home.root was hittable and the follow-up
-        // data.restore reveal timed out). If that happens, re-open the
-        // sheet so the caller's next control lookup still resolves.
-        if app.descendants(matching: .any)["home.root"].exists {
-            app.buttons["home.data"].tap()
+        if cancel.waitForExistence(timeout: 2) {
+            cancel.tap()
+        } else {
+            let browse = app.buttons["Browse"].firstMatch
+            if browse.exists { browse.tap() }
+            if cancel.waitForExistence(timeout: 2) {
+                cancel.tap()
+            } else {
+                let close = app.buttons["Close"].firstMatch
+                if close.exists {
+                    close.tap()
+                } else {
+                    // System Files UI may expose only a native dismissal gesture.
+                    app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.09))
+                        .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
+                }
+            }
+        }
+        // Files can dismiss its hosting sheet too. home.root remains in the
+        // AX tree behind sheets, so its existence alone is not a safe signal.
+        // Run 39408417306 tapped home.data at hit point {-1, -1} during the
+        // transition, then timed out looking for data.restore.
+        let backup = app.buttons["data.backup"]
+        if !pollHittable(backup, seconds: 5) {
+            let reopen = app.buttons["home.data"]
+            XCTAssertTrue(pollHittable(reopen, seconds: 5), "Neither Your data nor its home button is hittable after Files dismissal")
+            reopen.tap()
+            XCTAssertTrue(pollHittable(backup, seconds: 5), "Your data did not reopen after Files dismissal")
         }
     }
 
@@ -496,10 +508,18 @@ final class SplitSlipJourneyTests: XCTestCase {
         home.name = "Home — dark accessibility text"; home.lifetime = .keepAlways; add(home)
         app.buttons["home.data"].tap()
         let backup = app.buttons["data.backup"]
-        XCTAssertTrue(reveal(backup)); backup.tap()
+        // Rewinding a modal List from its top edge dismisses the sheet;
+        // advance within it instead (same rule used for Restore below).
+        XCTAssertTrue(scrollUntil(rewind: false) { (try? backup.isHittable) == true },
+                      "Backup did not become hittable. AX: \(app.debugDescription)")
+        backup.tap()
         cancelFilePicker()
         let restore = app.buttons["data.restore"]
-        XCTAssertTrue(reveal(restore)); restore.tap()
+        // The backup row sits directly above restore. Rewinding the sheet
+        // with swipeDown at its top offset can dismiss the entire sheet.
+        XCTAssertTrue(scrollUntil(rewind: false) { (try? restore.isHittable) == true },
+                      "Restore did not become hittable. AX: \(app.debugDescription)")
+        restore.tap()
         cancelFilePicker()
         app.buttons["Done"].tap()
         app.buttons["home.newReceiptToolbar"].tap()
