@@ -1,4 +1,5 @@
 # macOS and Xcode local state
+.worktrees/
 .DS_Store
 __pycache__/
 *.pyc
