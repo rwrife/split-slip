@@ -5,7 +5,38 @@ Scope discipline: this file separates **unit**, **static**, **simulator**,
 commands that were actually executed; unchecked acceptance boxes stay open
 when the required evidence tier does not exist on a headless Linux executor.
 
-## Added in this slice (Refs #6)
+## Closeout status, 2026-11-30
+
+Recovery hardening merged in PR #43 as
+`8a57864aec5acb147c310295ab39d19d56eea585`. Its source head
+`80976c6903a7ba4fac063f7d80b914ce4b970787` passed
+[pinned native CI](https://github.com/rwrife/split-slip/actions/runs/43171838276).
+The same head was checked again on November 30 using Linux arm64 Swift 6.2.4:
+`swift test --package-path Packages/ReceiptDomain --scratch-path /tmp/split-slip-build --quiet`
+passed 121 tests in 16 suites. Python 3.12 ran
+`python -m unittest discover -s Scripts/tests -q`: 44 tests passed.
+These are source-head results, not a claim that the merge SHA was tested natively.
+
+The earlier implementation evidence below is historical; its test counts
+describe those earlier revisions. No physical iPhone results have been supplied.
+Issues #5 and #6 therefore remain open, not completed by simulator or Linux tests.
+
+### Required physical-device record
+
+Record device model, iOS version/build, app commit/build number, Xcode/SDK,
+date, tester, and retained evidence links. For each row record pass/fail,
+observations, and a recording or reproduction path; an unrun row stays unrun.
+
+| Journey | Current physical-device result |
+|---|---|
+| Entry, assignment, reconciliation, finalization and relaunch | Not run |
+| VoiceOver order, large text, light/dark, no-color status and rotation | Not run |
+| PhotosPicker selection/cancellation/unavailable assets and image privacy | Not run |
+| Text/CSV preview versus system-share output | Not run |
+| Files backup, canceled restore, restore with photos, delete-all and relaunch | Not run |
+| Offline repetition and termination recovery with original data preserved | Not run |
+
+## Earlier implementation evidence (Refs #6)
 
 ### 1. Documented-limit arithmetic stress (unit tier, real pipeline)
 
@@ -72,7 +103,7 @@ those remain separate gates below.
 ## Reproduce
 
 ```bash
-python3 -m unittest discover -s Scripts/tests        # 32 helper/audit tests
+python3 -m unittest discover -s Scripts/tests
 python3 Scripts/permissions_audit.py --root .        # static posture audit
 # Full native lane (macOS, pinned toolchain):
 Scripts/ci.sh "$(git rev-parse HEAD)"
