@@ -2,6 +2,13 @@
 
 Work continues from merged PR #12 (`12fdbe0`). Issues #5–#7 remain open until their native/device/release acceptance criteria are met.
 
+Current release configuration, 2026-11-30: the protected `testflight`
+environment now exists with required reviewer `rwrife`, administrator bypass
+disabled, and a `main`-only deployment branch policy. The missing-environment
+notes below are historical. See [release checklist](release-checklist.md) for
+the remaining device, signing, upload and processing gates; none is passed by
+this configuration change.
+
 ## Implemented
 
 - Warm, adaptive receipt cards; search by item/person; full-card hit targets; prominent totals; person badges; reviewed finalized summaries; accessible item-removal controls.
