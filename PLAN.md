@@ -4,13 +4,13 @@
 
 A local iPhone receipt-allocation workspace, not a payment or debt service. Primary iOS 26.0+, Swift 6, SwiftUI for native accessibility, SwiftData for sandbox persistence, Foundation/Codable for versioned backup, PhotosPicker for optional user-selected reference image. No runtime third-party dependencies needed initially. A pure Swift package owns money parsing, allocation, reconciliation, validated snapshots and restore validation; UI and storage adapt it without reimplementing financial rules.
 
-The native app implements manual splitting, immutable review, photo references, and workspace continuity. Sharing/data ownership and release gates are tracked in issues #5–#7 and the evidence documents. Initial toolchain pin: Xcode 26.0.1 (17A400), iOS SDK 26.0 in toolchain.json. CI must verify executable version/build and SDK, not trust an application directory name. If absent, report an environment blocker; never silently use an older SDK or assert build success.
+The native app implements manual splitting, immutable review, photo references, workspace continuity, sharing, backup/restore, and deletion. Project closeout targets a working iPhone app verified by exact-head pinned native simulator CI; physical-device certification and distribution are explicitly deferred. Initial toolchain pin: Xcode 26.0.1 (17A400), iOS SDK 26.0 in toolchain.json. CI must verify executable version/build and SDK, not trust an application directory name. If absent, report an environment blocker; never silently use an older SDK or assert build success.
 
 ## Device support contract
 
 Standard iPhone app; **native iPad support disabled by default**. Set `TARGETED_DEVICE_FAMILY = 1` in all app configurations and consistent generator settings. Inspect built `UIDeviceFamily = [1]` in simulator output and signed archive on macOS. Linux can only verify source policies, not actual archives. No iPad screenshots, tablet UI, multitasking or iPad release testing in MVP. iPad enablement requires explicit opt-in; iPhone compatibility mode on iPad is different.
 
-Future iPhone Duo value: receipt/reference remains visible on one surface, person allocations and adjustments on the other. Today: Receipt/People tabs, a reconciliation bar and one shared `ReceiptWorkspaceState`. `ReceiptWorkspaceLayout` defines compact tabs and explicit two-surface composition but is **not** a fold detector: production supplies `.compact` until a public platform adapter can identify dual safe regions, and the app must never infer capability from screen width or device name. Native CI may pass a simulator-only launch input to verify the two-surface composition and state continuity, never hardware compatibility. Preserve receipt ID, selected line, participant, draft edits and reference viewport during navigation, rotation and layout transitions. Defer native dual-screen activation until usable public SDK/device evidence exists; do not implement a tablet target by stealth.
+`ReceiptWorkspaceLayout` defines compact tabs and explicit two-surface composition over one workspace model. Production uses compact tabs. The dual-surface simulator journey verifies composition and state continuity only; it does not implement or certify iPhone Duo support. Physical Duo and public safe-region API work are deferred, with no width inference, hinge assumptions, or tablet enablement.
 
 ## Domain rules (test before UI)
 
@@ -30,9 +30,10 @@ Future iPhone Duo value: receipt/reference remains visible on one surface, perso
 | #2 | Money/allocation/reconciliation model and local store | #1 | deterministic and randomized conservation, rounding, persistence tests |
 | #3 | Manual receipt entry through immutable finalization | #2 | UI journey and restart/correction tests |
 | #4 | Image reference + accessible iPhone workspace | #3 | denied/cancel import, large type, VoiceOver, rotation/selection evidence |
-| #5 | Backup/restore, export, deletion and privacy | #2, #3, #4 | round-trip, malicious-input, transactional-failure and preview tests |
-| #6 | Integrated regression gates and device evaluation | #3, #4, #5 | native CI artifacts + real iPhone checklist with honest gaps |
-| #7 | Signed iPhone release/TestFlight handoff | #1–#6 | real archive, UIDeviceFamily [1], processed TestFlight upload or explicit blocker |
+| #5 | Backup/restore, export, deletion and privacy | #2, #3, #4 | software tests and pinned native simulator CI; physical Files/share certification deferred |
+| #6 | Integrated regression and device evaluation | #3, #4, #5 | exact-head pinned native simulator CI; physical-device checklist deferred |
+| #7 | Optional signed release/TestFlight handoff | #1–#6 | deferred; no signing, upload, or deployment in project closeout |
+| #14 | Two-surface workspace foundation | #4 | simulator composition test; physical Duo compatibility deferred |
 
 ## Testing strategy
 
@@ -40,11 +41,11 @@ Unit tests cover a 1-cent row split 3 ways, ties and reordered participants, une
 
 Storage tests use temporary stores only, simulate failures during save/restore, verify restart recovery and retain originals on invalid input. Backup folder import rejects path traversal, absolute paths, symlinks, duplicate IDs, orphan allocations, oversized images/data and unsupported versions. No unbounded archive extraction: folder-based format first. CSV tests protect formula-leading text and quotation/newline edge cases. Metadata tests inspect re-encoded images and exported manifests for location/EXIF leakage.
 
-XCTest/UI journeys on native macOS CI must exercise create → enter → allocate → reconcile → finalize → preview/share → backup/restore. Include compact iPhones, accessibility text sizes, light/dark mode, no-color status, cancellation, app relaunch and orientation. Bound simulator startup and all diagnostics so artifacts upload on failure. Record exact commit SHA, Xcode version/build, SDK and simulator model/OS with xcresult. Real iPhone VoiceOver, PhotosPicker, share sheet and termination checks are separate from simulation; never convert a missing device into a passed checklist. Test network independence and review permissions/entitlements before release.
+XCTest/UI journeys on native macOS CI exercise create → enter → allocate → reconcile → finalize → preview/share → backup/restore, plus accessibility text sizes, light/dark mode, cancellation, relaunch, and orientation. Bound simulator startup and diagnostics; retain exact commit SHA, Xcode version/build, SDK and simulator model/OS with xcresult. Real iPhone VoiceOver, PhotosPicker, share sheet and termination checks remain distinct and deferred; no simulator result is described as physical-device evidence. Test network independence and review permissions/entitlements before any future release.
 
 ## Packaging / distribution
 
-Bundle: `com.infinityball.splitslip`; registration result `CREATED com.infinityball.splitslip` on 2026-09-16. Four repository Actions secrets exist by name: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, ASC_TEAM_ID. Their presence is not proof of certificate/profile access. Issue #7 adds least-privilege CI, explicit protected/manual signing/upload, short-lived key files with cleanup, no secrets on fork PRs, reviewed provisioning and export options, and correct ASC_TEAM_ID usage. Confirm the app record and account agreements, retain a real signed archive + manifest and Apple processing status. State blockers rather than generating fake IPA/build IDs. App Store listing: only iPhone screenshots, local-data privacy policy, accessibility notes, no payment/tax claims; public submission needs owner approval.
+Bundle: `com.infinityball.splitslip`; registration result `CREATED com.infinityball.splitslip` on 2026-09-16. A protected manual release workflow exists, but project closeout excludes signing, uploading, TestFlight, and App Store submission. Repository secret names are not proof of certificate/profile access; no signed archive or Apple processing is claimed. A future release needs fresh owner authorization and evidence.
 
 ## Risks / boundaries
 

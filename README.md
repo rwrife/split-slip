@@ -4,7 +4,7 @@ Local-first iPhone receipt splitter for shared meals and purchases: assign items
 
 ## Status
 
-**Manual splitting, photo workspace, sharing, and backup/restore are implemented; a refreshed layout is in active verification.** The app includes receipt cards, reviewed text/CSV exports, versioned private folder backups, validated journaled replacement with recovery copies, and confirmed deletion. Exact-head pinned CI on `main` is green (`Pinned iOS CI` run `36275317803`). See [privacy](docs/privacy.md), [support](docs/support.md), [issue #5/#6 evidence](docs/issue-5-6-evidence.md), and the [release evidence gates](docs/release-checklist.md). Real-iPhone VoiceOver/PhotosPicker/share-sheet/Files/offline/termination checks and signed/processed TestFlight evidence remain required and unavailable on headless CI; green simulator CI is not a substitute. No payments, accounts, OCR, or runtime network features exist.
+**The iPhone app implementation is complete and current `main` passed pinned native simulator CI.** Manual splitting, photo references, reviewed text/CSV exports, versioned private backups, validated transactional restore, deletion, and explicit two-surface workspace composition are implemented. Production remains on compact tabs; the two-surface test is not a claim of iPhone Duo compatibility. Closeout scope is a working, tested app—not a store release or physical-device certification. Real-device checks and TestFlight/App Store release are deferred, not passed; see [closeout evidence](docs/issue-5-6-evidence.md) and [release scope](docs/release-checklist.md). Latest exact-main validation: [Pinned iOS CI run 46479281614](https://github.com/rwrife/split-slip/actions/runs/46479281614), commit `fdb0080ccd33365bd76553a5d348ebe233bc887c`. No payments, accounts, OCR, or runtime network features exist.
 
 ## Why / who
 
@@ -37,7 +37,7 @@ Primary required platform: **iOS 26.0+**, native SwiftUI with Swift 6. Build/CI 
 
 The MVP is a **standard iPhone-only app with native iPad support disabled**. Every app-target configuration must set `TARGETED_DEVICE_FAMILY = 1`, never `1,2`; generator settings must preserve the same restriction. On an Apple build host verify the built app's `UIDeviceFamily` is `[1]`. Linux source/config checks cannot verify an archive. No iPad screenshots, multitasking, iPad-specific UI, or iPad release tests are required. iPhone compatibility mode on iPad is not native iPad support; tablet work needs explicit user opt-in.
 
-**iPhone Duo / dual-screen is a future design target, not a claim of hardware or SDK compatibility.** A persistent receipt/reference surface beside person allocations reduces navigation and makes disputed line assignments inspectable while totals remain visible. Today, Receipt and People tabs plus a compact reconciliation bar provide the complete workflow on ordinary iPhones. `ReceiptWorkspaceLayout` now defines compact and explicit two-surface composition over the same model-owned selection and draft state; native CI exercises the two-surface composition through a simulator-only input. Production remains compact until a public platform adapter can explicitly provide dual safe regions. No window-width inference, unavailable fold APIs, hinge assumptions, automatic iPad enablement, or simulator result is treated as Duo hardware compatibility evidence.
+**iPhone Duo / dual-screen compatibility is not included in this closeout.** `ReceiptWorkspaceLayout` composes receipt/reference and people/allocation surfaces over one model, and native CI tests that composition. Production remains on Receipt/People tabs because no public platform API or physical device has verified safe-region behavior. The simulator composition is not Duo compatibility evidence. No window-width inference, unavailable fold APIs, hinge assumptions, or automatic iPad enablement.
 
 ## Privacy, permissions, and ownership
 
@@ -52,7 +52,7 @@ Accessibility: Dynamic Type through accessibility sizes, VoiceOver labels and re
 
 ## Development quickstart
 
-Currently: `git clone https://github.com/rwrife/split-slip.git`, then read `PLAN.md` and issues #1–#7. The native bootstrap exists: see `docs/bootstrap-evidence.md` for what is verified and what is CI-pending. On a Mac run `Scripts/ci.sh "$(git rev-parse HEAD)"` after `Scripts/select_xcode.py --toolchain toolchain.json` resolves an exact Xcode 26.0.1 (17A400) / iOS SDK 26.0 installation; a missing pin is an environment blocker, never an excuse to use an older SDK. A Linux executor may run `python3 -m unittest discover -s Scripts/tests -v` and parse checks, but cannot substitute that for iOS simulator/UI validation. Keep signing material out of git.
+To reproduce: clone `https://github.com/rwrife/split-slip.git`, read `PLAN.md`, then run `Scripts/ci.sh "$(git rev-parse HEAD)"` on a Mac with the pinned Xcode 26.0.1 (17A400) / iOS SDK 26.0. Linux can run `python3 -m unittest discover -s Scripts/tests -v`, but cannot substitute for iOS simulator/UI validation. This closeout does not dispatch signing, archive, TestFlight, or App Store workflows. Keep signing material out of git.
 
 ## Milestones and distribution
 
@@ -61,11 +61,12 @@ Currently: `git clone https://github.com/rwrife/split-slip.git`, then read `PLAN
 3. Complete manual-entry to finalized-receipt workflow (#3).
 4. Optional reference image and accessible workspace continuity (#4).
 5. Private backup/restore, reviewed export and deletion (#5).
-6. Integration, adverse-input and real iPhone evidence (#6).
-7. Signed release candidate and TestFlight/App Store path (#7).
+6. Integrated regression and simulator evidence (#6; complete). Physical-device checks are deferred.
+7. Optional signed release and TestFlight/App Store path (#7; deferred).
+8. Physical iPhone Duo compatibility (#14; deferred).
 
 Bundle ID: `com.infinityball.splitslip`. App Store Connect registration on 2026-09-16: **`CREATED com.infinityball.splitslip`**. Actions secret names verified: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `ASC_TEAM_ID` (signing/provisioning team). Values are never committed or documented.
 
-Bundle registration and secrets are not an app listing or signing setup. The release issue must establish app record, distribution signing/profiles, export options and a protected manually triggered upload using those secrets, then retain actual archive, device-family, upload and processing evidence. Only iPhone store assets are in scope. Do not claim TestFlight availability until Apple processing succeeds; do not auto-submit to public App Store review without approval.
+Bundle registration and repository secret names are not an app listing or signing setup. No archive, upload, or App Store submission is part of this closeout; no TestFlight availability is claimed. Any future release needs a separately authorized signing and processing effort. Only iPhone store assets are in scope.
 
 MIT licensed; see [LICENSE](LICENSE).

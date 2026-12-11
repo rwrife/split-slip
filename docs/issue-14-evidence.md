@@ -16,11 +16,11 @@
 
 ## Evidence boundaries
 
-Closeout update, 2026-11-30: PR #18 has been integrated with current `main`,
-including the recovery fix from PR #43. The composition foundation can ship
-independently of future hardware activation. Its updated head must pass pinned
-native CI before merging; the earlier green run is not evidence for the new
-head. This does not close the platform/device acceptance gate in issue #14.
+Closeout update, 2026-12-11: PR #18 is merged in `main`; the exact-main
+pinned native run
+[46479281614](https://github.com/rwrife/split-slip/actions/runs/46479281614)
+passed at `fdb0080ccd33365bd76553a5d348ebe233bc887c`. The composition
+foundation is included in the project's completed software scope.
 
 Unit and domain test suites prove that `ReceiptWorkspaceLayout` models
 presentation and surfaces without holding domain state. Pinned iPhone simulator
@@ -28,6 +28,5 @@ UI tests prove that both SwiftUI surfaces render together, accept interaction,
 and retain selection across orientation and relaunch.
 
 Neither test proves compatibility with unreleased hardware, physical dual
-displays, a hinge, or future Apple SDK APIs. Issue #14 remains open until a
-public platform API and physical device evidence are available to verify the
-production adapter. No Duo hardware or SDK compatibility is claimed.
+displays, a hinge, or future Apple SDK APIs. Physical Duo integration is
+deferred from this closeout. No Duo hardware or SDK compatibility is claimed.
