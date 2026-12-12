@@ -1,6 +1,13 @@
 # Release evidence gates (#6 and #7)
 
-Do not close the release issues based on source code or a successful simulator build alone.
+## Project closeout decision, 2026-12-11
+
+The owner explicitly excluded app deployment from the requested closeout.
+Issue #7's signing, archive, TestFlight, and App Store work is therefore
+deferred and will be closed as out of scope—not reported as completed. No
+release workflow was dispatched; no signed archive, upload, or Apple processing
+is claimed. This checklist is retained only for a separately authorized future
+release.
 
 ## Implemented release path
 

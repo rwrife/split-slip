@@ -56,7 +56,9 @@ the `ios-ci-<sha>` artifact. Its results are recorded on the PR, not pre-declare
 ## Explicit non-claims
 
 - No physical-device, VoiceOver, or signed-archive evidence exists or is claimed.
-- No TestFlight/upload path exists (issue #7 owns that).
+- No TestFlight/upload path existed when this bootstrap evidence was written.
+  A protected manual release workflow was added later; project closeout does
+  not dispatch it. See [release scope](release-checklist.md).
 - The simulator test proves launch + home-screen rendering only; product journeys
   arrive with issues #2 and #3.
 - Hosted `simctl` startup has known transient hangs; a red CI run at a proven

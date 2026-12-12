@@ -1,13 +1,28 @@
 # Sharing, data ownership, and layout evidence
 
-Work continues from merged PR #12 (`12fdbe0`). Issues #5–#7 remain open until their native/device/release acceptance criteria are met.
+## Project closeout scope, 2026-12-11
+
+The owner directed closeout around a working, building iPhone app and explicitly
+excluded app deployment. The implemented backup/export/deletion and integrated
+regression coverage were verified by the exact-main pinned native simulator run
+[46479281614](https://github.com/rwrife/split-slip/actions/runs/46479281614)
+at `fdb0080ccd33365bd76553a5d348ebe233bc887c`. That run completed successfully,
+including the pinned iOS build, simulator journeys, and device-family guard.
+
+Physical iPhone VoiceOver, PhotosPicker, Files-provider, share-sheet, offline,
+and termination evidence remains **not run**; issues #5 and #6 remain open for
+that evidence. Simulator results are not represented as hardware evidence. No signed
+archive, upload, TestFlight processing, or App Store release is claimed. See
+[release scope](release-checklist.md). Historical notes below retain test
+counts and facts as they were recorded at the time.
+
+Work continues from merged PR #12 (`12fdbe0`).
 
 Current release configuration, 2026-11-30: the protected `testflight`
 environment now exists with required reviewer `rwrife`, administrator bypass
 disabled, and a `main`-only deployment branch policy. The missing-environment
-notes below are historical. See [release checklist](release-checklist.md) for
-the remaining device, signing, upload and processing gates; none is passed by
-this configuration change.
+notes below are historical. Deployment is outside the current closeout scope;
+no release was attempted.
 
 ## Implemented
 
@@ -83,7 +98,7 @@ this change refs rather than closes #5.
 
 ## Still open
 
-Real iPhone share/Files/VoiceOver/PhotosPicker/offline/termination evidence remains unavailable on this headless Linux executor, so issue acceptance stays open despite green simulator CI. Release-side blockers also remain: protected `testflight` environment, confirmed App Store record/agreements/signing on Apple hosts, signed archive/IPA generation, and Apple processing evidence. No TestFlight or App Store availability is claimed.
+Real iPhone share/Files/VoiceOver/PhotosPicker/offline/termination evidence was unavailable on the headless executor and remains outstanding. The protected TestFlight workflow is retained for a future, separately authorized release; it was not run. No TestFlight or App Store availability is claimed.
 
 
 ## September 24 usability follow-up

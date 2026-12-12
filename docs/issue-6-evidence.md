@@ -1,5 +1,13 @@
 # Issue #6 evidence: integrated journeys, arithmetic regressions, and gates
 
+## Project closeout decision, 2026-12-11
+
+The exact-main pinned iOS CI run
+[46479281614](https://github.com/rwrife/split-slip/actions/runs/46479281614)
+passed at `fdb0080ccd33365bd76553a5d348ebe233bc887c`. Physical-device rows
+below remain unrun and are not counted as passed. Issue #6 remains open for
+the physical-device checklist.
+
 Scope discipline: this file separates **unit**, **static**, **simulator**,
 **physical iPhone**, and **store-processing** evidence. Green rows below cite
 commands that were actually executed; unchecked acceptance boxes stay open
@@ -19,7 +27,8 @@ These are source-head results, not a claim that the merge SHA was tested nativel
 
 The earlier implementation evidence below is historical; its test counts
 describe those earlier revisions. No physical iPhone results have been supplied.
-Issues #5 and #6 therefore remain open, not completed by simulator or Linux tests.
+The physical-device record remains outstanding and is not represented as
+completed by simulator or Linux tests.
 
 ### Required physical-device record
 
@@ -111,6 +120,5 @@ Scripts/ci.sh "$(git rev-parse HEAD)"
 
 ## Next dependency
 
-Issue #6 cannot close on headless CI: the real-iPhone evidence row above is
-the remaining gate (plus #5's native share/Files device evidence, which #6's
-checklist inherits). Nothing here claims otherwise.
+The real-iPhone evidence row above remains outstanding and unclaimed. It is not
+silently treated as simulator evidence.
