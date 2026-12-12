@@ -28,5 +28,5 @@ UI tests prove that both SwiftUI surfaces render together, accept interaction,
 and retain selection across orientation and relaunch.
 
 Neither test proves compatibility with unreleased hardware, physical dual
-displays, a hinge, or future Apple SDK APIs. Physical Duo integration is
-deferred from this closeout. No Duo hardware or SDK compatibility is claimed.
+displays, a hinge, or future Apple SDK APIs. Physical Duo integration remains
+outstanding. No Duo hardware or SDK compatibility is claimed.

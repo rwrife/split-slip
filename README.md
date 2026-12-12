@@ -4,7 +4,7 @@ Local-first iPhone receipt splitter for shared meals and purchases: assign items
 
 ## Status
 
-**The iPhone app implementation is complete and current `main` passed pinned native simulator CI.** Manual splitting, photo references, reviewed text/CSV exports, versioned private backups, validated transactional restore, deletion, and explicit two-surface workspace composition are implemented. Production remains on compact tabs; the two-surface test is not a claim of iPhone Duo compatibility. Closeout scope is a working, tested app—not a store release or physical-device certification. Real-device checks and TestFlight/App Store release are deferred, not passed; see [closeout evidence](docs/issue-5-6-evidence.md) and [release scope](docs/release-checklist.md). Latest exact-main validation: [Pinned iOS CI run 46479281614](https://github.com/rwrife/split-slip/actions/runs/46479281614), commit `fdb0080ccd33365bd76553a5d348ebe233bc887c`. No payments, accounts, OCR, or runtime network features exist.
+**The iPhone app implementation is in place and current `main` passed pinned native simulator CI.** Manual splitting, photo references, reviewed text/CSV exports, versioned private backups, validated transactional restore, deletion, and explicit two-surface workspace composition are implemented. Production remains on compact tabs; the two-surface test is not a claim of iPhone Duo compatibility. Physical-device checks remain unverified; TestFlight/App Store deployment is excluded from this request. See [evidence](docs/issue-5-6-evidence.md) and [release scope](docs/release-checklist.md). Latest exact-main validation: [Pinned iOS CI run 46479281614](https://github.com/rwrife/split-slip/actions/runs/46479281614), commit `fdb0080ccd33365bd76553a5d348ebe233bc887c`. No payments, accounts, OCR, or runtime network features exist.
 
 ## Why / who
 
@@ -37,7 +37,7 @@ Primary required platform: **iOS 26.0+**, native SwiftUI with Swift 6. Build/CI 
 
 The MVP is a **standard iPhone-only app with native iPad support disabled**. Every app-target configuration must set `TARGETED_DEVICE_FAMILY = 1`, never `1,2`; generator settings must preserve the same restriction. On an Apple build host verify the built app's `UIDeviceFamily` is `[1]`. Linux source/config checks cannot verify an archive. No iPad screenshots, multitasking, iPad-specific UI, or iPad release tests are required. iPhone compatibility mode on iPad is not native iPad support; tablet work needs explicit user opt-in.
 
-**iPhone Duo / dual-screen compatibility is not included in this closeout.** `ReceiptWorkspaceLayout` composes receipt/reference and people/allocation surfaces over one model, and native CI tests that composition. Production remains on Receipt/People tabs because no public platform API or physical device has verified safe-region behavior. The simulator composition is not Duo compatibility evidence. No window-width inference, unavailable fold APIs, hinge assumptions, or automatic iPad enablement.
+**iPhone Duo / dual-screen compatibility remains unverified.** `ReceiptWorkspaceLayout` composes receipt/reference and people/allocation surfaces over one model, and native CI tests that composition. Production remains on Receipt/People tabs because no public platform API or physical device has verified safe-region behavior. The simulator composition is not Duo compatibility evidence. No window-width inference, unavailable fold APIs, hinge assumptions, or automatic iPad enablement.
 
 ## Privacy, permissions, and ownership
 
@@ -61,9 +61,9 @@ To reproduce: clone `https://github.com/rwrife/split-slip.git`, read `PLAN.md`, 
 3. Complete manual-entry to finalized-receipt workflow (#3).
 4. Optional reference image and accessible workspace continuity (#4).
 5. Private backup/restore, reviewed export and deletion (#5).
-6. Integrated regression and simulator evidence (#6; complete). Physical-device checks are deferred.
+6. Integrated regression and simulator evidence (#6). Physical-device checks remain unverified.
 7. Optional signed release and TestFlight/App Store path (#7; deferred).
-8. Physical iPhone Duo compatibility (#14; deferred).
+8. Physical iPhone Duo compatibility (#14; unverified).
 
 Bundle ID: `com.infinityball.splitslip`. App Store Connect registration on 2026-09-16: **`CREATED com.infinityball.splitslip`**. Actions secret names verified: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `ASC_TEAM_ID` (signing/provisioning team). Values are never committed or documented.
 

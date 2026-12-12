@@ -3,16 +3,15 @@
 ## Project closeout scope, 2026-12-11
 
 The owner directed closeout around a working, building iPhone app and explicitly
-excluded app deployment. Software acceptance for issues #5 and #6 is the
-implemented backup/export/deletion and integrated regression coverage, verified
-by the exact-main pinned native simulator run
+excluded app deployment. The implemented backup/export/deletion and integrated
+regression coverage were verified by the exact-main pinned native simulator run
 [46479281614](https://github.com/rwrife/split-slip/actions/runs/46479281614)
 at `fdb0080ccd33365bd76553a5d348ebe233bc887c`. That run completed successfully,
 including the pinned iOS build, simulator journeys, and device-family guard.
 
 Physical iPhone VoiceOver, PhotosPicker, Files-provider, share-sheet, offline,
-and termination evidence remains **not run** and is deferred from this project
-closeout; simulator results are not represented as hardware evidence. No signed
+and termination evidence remains **not run**; issues #5 and #6 remain open for
+that evidence. Simulator results are not represented as hardware evidence. No signed
 archive, upload, TestFlight processing, or App Store release is claimed. See
 [release scope](release-checklist.md). Historical notes below retain test
 counts and facts as they were recorded at the time.
@@ -99,7 +98,7 @@ this change refs rather than closes #5.
 
 ## Still open
 
-Real iPhone share/Files/VoiceOver/PhotosPicker/offline/termination evidence was unavailable on the headless executor and remains deferred. The protected TestFlight workflow is retained for a future, separately authorized release; it was not run. No TestFlight or App Store availability is claimed.
+Real iPhone share/Files/VoiceOver/PhotosPicker/offline/termination evidence was unavailable on the headless executor and remains outstanding. The protected TestFlight workflow is retained for a future, separately authorized release; it was not run. No TestFlight or App Store availability is claimed.
 
 
 ## September 24 usability follow-up

@@ -2,13 +2,11 @@
 
 ## Project closeout decision, 2026-12-11
 
-The project closeout accepts software and simulator evidence for the working
-app, not physical-device certification. The exact-main pinned iOS CI run
+The exact-main pinned iOS CI run
 [46479281614](https://github.com/rwrife/split-slip/actions/runs/46479281614)
 passed at `fdb0080ccd33365bd76553a5d348ebe233bc887c`. Physical-device rows
-below remain unrun and deferred; they are not counted as passed. Issue #6 can
-close for this project's declared software/simulator scope without claiming
-the deferred device checklist.
+below remain unrun and are not counted as passed. Issue #6 remains open for
+the physical-device checklist.
 
 Scope discipline: this file separates **unit**, **static**, **simulator**,
 **physical iPhone**, and **store-processing** evidence. Green rows below cite
@@ -29,8 +27,8 @@ These are source-head results, not a claim that the merge SHA was tested nativel
 
 The earlier implementation evidence below is historical; its test counts
 describe those earlier revisions. No physical iPhone results have been supplied.
-The physical-device record is deferred by the project's closeout scope and is
-not represented as completed by simulator or Linux tests.
+The physical-device record remains outstanding and is not represented as
+completed by simulator or Linux tests.
 
 ### Required physical-device record
 
@@ -122,5 +120,5 @@ Scripts/ci.sh "$(git rev-parse HEAD)"
 
 ## Next dependency
 
-The real-iPhone evidence row above remains deferred and unclaimed. It is not
+The real-iPhone evidence row above remains outstanding and unclaimed. It is not
 silently treated as simulator evidence.

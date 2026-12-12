@@ -4,13 +4,13 @@
 
 A local iPhone receipt-allocation workspace, not a payment or debt service. Primary iOS 26.0+, Swift 6, SwiftUI for native accessibility, SwiftData for sandbox persistence, Foundation/Codable for versioned backup, PhotosPicker for optional user-selected reference image. No runtime third-party dependencies needed initially. A pure Swift package owns money parsing, allocation, reconciliation, validated snapshots and restore validation; UI and storage adapt it without reimplementing financial rules.
 
-The native app implements manual splitting, immutable review, photo references, workspace continuity, sharing, backup/restore, and deletion. Project closeout targets a working iPhone app verified by exact-head pinned native simulator CI; physical-device certification and distribution are explicitly deferred. Initial toolchain pin: Xcode 26.0.1 (17A400), iOS SDK 26.0 in toolchain.json. CI must verify executable version/build and SDK, not trust an application directory name. If absent, report an environment blocker; never silently use an older SDK or assert build success.
+The native app implements manual splitting, immutable review, photo references, workspace continuity, sharing, backup/restore, and deletion. Exact-head pinned native simulator CI has passed; physical-device evidence remains outstanding. Distribution is excluded from the current request. Initial toolchain pin: Xcode 26.0.1 (17A400), iOS SDK 26.0 in toolchain.json. CI must verify executable version/build and SDK, not trust an application directory name. If absent, report an environment blocker; never silently use an older SDK or assert build success.
 
 ## Device support contract
 
 Standard iPhone app; **native iPad support disabled by default**. Set `TARGETED_DEVICE_FAMILY = 1` in all app configurations and consistent generator settings. Inspect built `UIDeviceFamily = [1]` in simulator output and signed archive on macOS. Linux can only verify source policies, not actual archives. No iPad screenshots, tablet UI, multitasking or iPad release testing in MVP. iPad enablement requires explicit opt-in; iPhone compatibility mode on iPad is different.
 
-`ReceiptWorkspaceLayout` defines compact tabs and explicit two-surface composition over one workspace model. Production uses compact tabs. The dual-surface simulator journey verifies composition and state continuity only; it does not implement or certify iPhone Duo support. Physical Duo and public safe-region API work are deferred, with no width inference, hinge assumptions, or tablet enablement.
+`ReceiptWorkspaceLayout` defines compact tabs and explicit two-surface composition over one workspace model. Production uses compact tabs. The dual-surface simulator journey verifies composition and state continuity only; it does not implement or certify iPhone Duo support. Physical Duo and public safe-region API work remain outstanding, with no width inference, hinge assumptions, or tablet enablement.
 
 ## Domain rules (test before UI)
 
@@ -30,10 +30,10 @@ Standard iPhone app; **native iPad support disabled by default**. Set `TARGETED_
 | #2 | Money/allocation/reconciliation model and local store | #1 | deterministic and randomized conservation, rounding, persistence tests |
 | #3 | Manual receipt entry through immutable finalization | #2 | UI journey and restart/correction tests |
 | #4 | Image reference + accessible iPhone workspace | #3 | denied/cancel import, large type, VoiceOver, rotation/selection evidence |
-| #5 | Backup/restore, export, deletion and privacy | #2, #3, #4 | software tests and pinned native simulator CI; physical Files/share certification deferred |
-| #6 | Integrated regression and device evaluation | #3, #4, #5 | exact-head pinned native simulator CI; physical-device checklist deferred |
+| #5 | Backup/restore, export, deletion and privacy | #2, #3, #4 | software tests and pinned native simulator CI; physical Files/share evidence outstanding |
+| #6 | Integrated regression and device evaluation | #3, #4, #5 | exact-head pinned native simulator CI; physical-device checklist outstanding |
 | #7 | Optional signed release/TestFlight handoff | #1–#6 | deferred; no signing, upload, or deployment in project closeout |
-| #14 | Two-surface workspace foundation | #4 | simulator composition test; physical Duo compatibility deferred |
+| #14 | Two-surface workspace foundation | #4 | simulator composition test; physical Duo compatibility outstanding |
 
 ## Testing strategy
 
@@ -41,7 +41,7 @@ Unit tests cover a 1-cent row split 3 ways, ties and reordered participants, une
 
 Storage tests use temporary stores only, simulate failures during save/restore, verify restart recovery and retain originals on invalid input. Backup folder import rejects path traversal, absolute paths, symlinks, duplicate IDs, orphan allocations, oversized images/data and unsupported versions. No unbounded archive extraction: folder-based format first. CSV tests protect formula-leading text and quotation/newline edge cases. Metadata tests inspect re-encoded images and exported manifests for location/EXIF leakage.
 
-XCTest/UI journeys on native macOS CI exercise create → enter → allocate → reconcile → finalize → preview/share → backup/restore, plus accessibility text sizes, light/dark mode, cancellation, relaunch, and orientation. Bound simulator startup and diagnostics; retain exact commit SHA, Xcode version/build, SDK and simulator model/OS with xcresult. Real iPhone VoiceOver, PhotosPicker, share sheet and termination checks remain distinct and deferred; no simulator result is described as physical-device evidence. Test network independence and review permissions/entitlements before any future release.
+XCTest/UI journeys on native macOS CI exercise create → enter → allocate → reconcile → finalize → preview/share → backup/restore, plus accessibility text sizes, light/dark mode, cancellation, relaunch, and orientation. Bound simulator startup and diagnostics; retain exact commit SHA, Xcode version/build, SDK and simulator model/OS with xcresult. Real iPhone VoiceOver, PhotosPicker, share sheet and termination checks remain distinct and outstanding; no simulator result is described as physical-device evidence. Test network independence and review permissions/entitlements before any future release.
 
 ## Packaging / distribution
 
